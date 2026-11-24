@@ -130,9 +130,10 @@ figure{margin:0}
   background-image:var(--grain), linear-gradient(164deg, var(--c1), var(--c2));
   background-blend-mode:overlay, normal;
   cursor:zoom-in; border:0; padding:0; display:block; position:relative; overflow:hidden;
-  transition:opacity .28s ease;
+  transition:opacity .16s ease;
 }
 #single .shot img{display:block; width:100%; height:100%; object-fit:contain}
+#single .shot.fading{opacity:0}
 #single .shot:focus-visible{outline:1px solid var(--accent); outline-offset:5px}
 #single .arrow{
   position:absolute; top:50%; transform:translateY(-50%); z-index:2;
@@ -502,36 +503,73 @@ function render(){
 }
 
 /* ---------- single ---------- */
-function paintSingle(){
-  const p = shown[cur], t = tone(p);
-  shotEl.style.setProperty('--c1', t[0]);
-  shotEl.style.setProperty('--c2', t[1]);
-  shotEl.innerHTML = '';
-  if (p.file){
-    const img = document.createElement('img');
-    img.alt = p.title;
+/* 換張的流程：先在背景把下一張載入並解碼，好了才換上去，
+   中間舊照片一直留在畫面上，所以不會再閃出灰色色塊。
+   換的那一下用很短的淡出淡入，讓轉換是柔的而不是跳的。 */
+let paintSeq = 0;
+const SWAP_MS = 160;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function loadImg(p, sizesAttr){
+  return new Promise(resolve => {
+    if (!p.file) return resolve(null);
+    const img = new Image();
+    img.alt = p.title || '';
     img.decoding = 'async';
-    applySrc(img, p, SIZES.single);
-    shotEl.appendChild(img);
-  }
-  fitStage();
-  syncHash();
+    applySrc(img, p, sizesAttr);
+    const done = () => resolve(img);
+    if (img.decode) img.decode().then(done, done);
+    else { img.onload = done; img.onerror = done; }
+  });
+}
 
-  document.getElementById('cTitle').textContent = p.title || '';
-  document.getElementById('cTag').textContent   = SHOW_CATEGORIES ? catLabels(p) : '';
-  document.getElementById('cGear').textContent  = p.gear || '';
-  document.getElementById('cIdx').textContent   = (cur + 1) + ' / ' + shown.length;
+function paintSingle(){
+  const p = shown[cur];
+  const seq = ++paintSeq;
+  const first = !shotEl.firstChild;
 
+  // 縮圖與張數立刻更新，按下去馬上有反應
+  document.getElementById('cIdx').textContent = (cur + 1) + ' / ' + shown.length;
   [...stripEl.children].forEach((x, i) => x.setAttribute('aria-current', String(i === cur)));
   const act = stripEl.children[cur];
   if (act) act.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+  syncHash();
 
-  /* 預先載入前後一張，按方向鍵換張才不會等。
-     這裡也走 srcset，所以預載的是瀏覽器真的會用的那一檔。 */
-  [cur + 1, cur - 1].forEach(i => {
-    const n = shown[(i + shown.length) % shown.length];
-    if (n && n.file) applySrc(new Image(), n, SIZES.single);
-  });
+  const swap = img => {
+    if (seq !== paintSeq) return;          // 使用者已經又按了下一張，這張作廢
+    const t = tone(p);
+    shotEl.style.setProperty('--c1', t[0]);
+    shotEl.style.setProperty('--c2', t[1]);
+    shotEl.innerHTML = '';
+    if (img) shotEl.appendChild(img);
+    fitStage();
+    document.getElementById('cTitle').textContent = p.title || '';
+    document.getElementById('cTag').textContent   = SHOW_CATEGORIES ? catLabels(p) : '';
+    document.getElementById('cGear').textContent  = p.gear || '';
+    shotEl.classList.remove('fading');
+  };
+
+  if (first){
+    // 第一次載入：先放色塊佔位，圖好了再換
+    swap(null);
+    loadImg(p, SIZES.single).then(img => { if (seq === paintSeq && img) shotEl.appendChild(img); });
+  } else {
+    loadImg(p, SIZES.single).then(img => {
+      if (seq !== paintSeq) return;
+      if (reduceMotion) return swap(img);
+      shotEl.classList.add('fading');
+      setTimeout(() => swap(img), SWAP_MS);
+    });
+  }
+
+  preloadAround();
+}
+
+/* 照片不多時全部預先載入；多了就只載前後各兩張。 */
+function preloadAround(){
+  const n = shown.length;
+  const idx = n <= 12 ? shown.map((_, i) => i) : [1, -1, 2, -2].map(d => (cur + d + n) % n);
+  idx.forEach(i => { const q = shown[i]; if (q && q.file && i !== cur) applySrc(new Image(), q, SIZES.single); });
 }
 
 /* 讓網址跟著目前這張走，複製貼給別人就會開在同一張。
@@ -668,21 +706,23 @@ function openLb(){
   document.getElementById('lbClose').focus();
 }
 function closeLb(){ lb.hidden = true; if (view === 'single') paintSingle(); }
+let lbSeq = 0;
 function paintLb(){
-  const p = shown[cur], t = tone(p);
-  lbShot.style.setProperty('--c1', t[0]);
-  lbShot.style.setProperty('--c2', t[1]);
-  lbShot.innerHTML = '';
-  if (p.file){
-    const img = document.createElement('img');
-    img.alt = p.title;
-    applySrc(img, p, SIZES.full);
-    lbShot.appendChild(img);
-  }
-  fitBox(lbShot, lbStage, ratioOf(p));
-  document.getElementById('lbTitle').textContent = p.title + (p.year ? '，' + p.year : '');
-  document.getElementById('lbGear').textContent  = p.gear || '';
-  document.getElementById('lbIdx').textContent   = (cur + 1) + ' / ' + shown.length;
+  const p = shown[cur], seq = ++lbSeq;
+  document.getElementById('lbIdx').textContent = (cur + 1) + ' / ' + shown.length;
+  const put = img => {
+    if (seq !== lbSeq) return;
+    const t = tone(p);
+    lbShot.style.setProperty('--c1', t[0]);
+    lbShot.style.setProperty('--c2', t[1]);
+    lbShot.innerHTML = '';
+    if (img) lbShot.appendChild(img);
+    fitBox(lbShot, lbStage, ratioOf(p));
+    document.getElementById('lbTitle').textContent = p.title || '';
+    document.getElementById('lbGear').textContent  = p.gear || '';
+  };
+  if (!lbShot.firstChild) put(null);       // 剛打開：先佔位
+  loadImg(p, SIZES.full).then(put);
 }
 document.getElementById('lbClose').addEventListener('click', closeLb);
 document.getElementById('lbPrev').addEventListener('click', () => step(-1));
