@@ -32,6 +32,7 @@ img{ max-width:100% }
   --ink-faint:#9aa0a4;
   --rule:#dcdedd;
   --accent:#3c5a7a;
+  --ease:cubic-bezier(.22,1,.36,1);       /* 動畫曲線：快出慢停，接近 iOS 的手感 */
   --font-ui:"Zen Kaku Gothic New","Noto Sans TC",system-ui,-apple-system,sans-serif;
   --font-title:"Zen Old Mincho","Noto Serif TC",Georgia,"Times New Roman",serif;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
@@ -84,9 +85,16 @@ a{color:inherit}
 .views{display:flex; gap:14px; flex-wrap:wrap}
 .views button{
   background:none; border:0; padding:0 0 3px; font:inherit; font-size:11px; letter-spacing:.15em;
-  color:var(--ink-faint); cursor:pointer; border-bottom:1px solid transparent;
+  color:var(--ink-faint); cursor:pointer; position:relative;
+  transition:color .35s var(--ease);
 }
-.views button[aria-pressed="true"]{color:var(--ink); border-bottom-color:var(--accent)}
+/* 選單底線：從中間往兩邊拉開 */
+.views button::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--accent);
+  transform:scaleX(0); transition:transform .45s var(--ease);
+}
+.views button[aria-pressed="true"]{color:var(--ink)}
+.views button[aria-pressed="true"]::after{transform:scaleX(1)}
 .views button:hover{color:var(--ink-soft)}
 .views button:focus-visible{outline:1px solid var(--accent); outline-offset:3px}
 
@@ -130,10 +138,10 @@ figure{margin:0}
   background-image:var(--grain), linear-gradient(164deg, var(--c1), var(--c2));
   background-blend-mode:overlay, normal;
   cursor:zoom-in; border:0; padding:0; display:block; position:relative; overflow:hidden;
-  transition:opacity .16s ease;
 }
 #single .shot img{display:block; width:100%; height:100%; object-fit:contain}
-#single .shot.fading{opacity:0}
+#single .stage, #lb .lbstage{-webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent}
+#single .shot img, #lb .shot img{-webkit-user-drag:none}
 #single .shot:focus-visible{outline:1px solid var(--accent); outline-offset:5px}
 #single .arrow{
   position:absolute; top:50%; transform:translateY(-50%); z-index:2;
@@ -167,7 +175,7 @@ figure{margin:0}
   flex:none; height:64px; width:auto; border:0; padding:0; cursor:pointer; opacity:.45;
   background-color:var(--c1);
   background-image:linear-gradient(164deg, var(--c1), var(--c2));
-  transition:opacity .2s ease;
+  transition:opacity .4s var(--ease), box-shadow .4s var(--ease);
 }
 #strip .th img{display:block; width:100%; height:100%; object-fit:cover}
 #strip .th:hover{opacity:.8}
@@ -184,6 +192,14 @@ figure{margin:0}
 #works figcaption .y{margin-left:auto; color:var(--ink-faint); font-family:var(--font-ui); font-size:11px; font-variant-numeric:tabular-nums}
 #works .cat{color:var(--ink-faint); font-family:var(--font-ui); font-size:11px; letter-spacing:.06em; margin-left:10px}
 #works .frame{width:100%; max-width:100%}
+/* 索引：捲到才浮上來，只播一次 */
+#works .tile{transition:opacity .8s var(--ease), transform 1s var(--ease)}
+#works .tile.pre{opacity:0; transform:translate3d(0,18px,0)}
+/* 有滑鼠的電腦才有：滑過時照片極輕微放大 */
+@media (hover:hover) and (pointer:fine){
+  #works .frame img{transition:transform .9s var(--ease)}
+  #works .frame:hover img{transform:scale(1.025)}
+}
 
 #works.masonry{columns:4 250px; column-gap:22px; padding-bottom:50px}
 #works.masonry .tile{break-inside:avoid; margin:0 0 30px}
@@ -211,13 +227,15 @@ footer{padding-block:26px 44px; font-size:10.5px; letter-spacing:.13em; color:va
 
 /* ---------- fullscreen ---------- */
 #lb{
-  position:fixed; inset:0; z-index:40; background:var(--paper);
+  position:fixed; inset:0; z-index:40;
   display:flex; flex-direction:column;
   padding-top:env(safe-area-inset-top, 0px); padding-bottom:env(safe-area-inset-bottom, 0px);
   padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
 }
+#lbBg{position:absolute; inset:0; background:var(--paper); z-index:0}
+#lb .lbtop, #lb .meta{position:relative; z-index:1}
 #lb .lbtop{display:flex; justify-content:flex-end; padding-block:14px}
-#lb .lbstage{position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; touch-action:pan-y}
+#lb .lbstage{position:relative; z-index:1; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; touch-action:pan-y}
 #lb .shot{
   flex:none;
   background-color:var(--c1);
@@ -248,6 +266,7 @@ footer{padding-block:26px 44px; font-size:10.5px; letter-spacing:.13em; color:va
   #works.list .tile{grid-template-columns:60px 1fr; gap:12px}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+:root{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
@@ -308,6 +327,7 @@ footer{padding-block:26px 44px; font-size:10.5px; letter-spacing:.13em; color:va
 </div>
 
 <div id="lb" hidden>
+  <div id="lbBg"></div>
   <div class="lbtop"><button type="button" class="close" id="lbClose">Close ✕</button></div>
   <div class="lbstage" id="lbStage">
     <button type="button" id="lbPrev" aria-label="上一張">←</button>
@@ -502,13 +522,98 @@ function render(){
   else { buildIndex(); }
 }
 
+/* ============================================================
+   MOTION — 動畫只做一件事：讓照片出現得安靜、換得順。
+   跨瀏覽器規則（Chrome／Firefox／iPhone Safari 一致）：
+   - 同一個元素同時只有一個動畫，新的開始就停掉舊的
+   - 只動 transform 和 opacity，自己用 requestAnimationFrame 寫，不靠瀏覽器捲動吸附
+   - will-change 只在動的時候加，停好就清掉
+   - 系統開「減少動態效果」時全部直接到位
+   ============================================================ */
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let reduceMotion = RM.matches;
+if (RM.addEventListener) RM.addEventListener('change', e => { reduceMotion = e.matches; });
+
+const EASE = {
+  out:   t => 1 - Math.pow(1 - t, 4),            // 進場：快出慢停，像 iOS
+  in:    t => t * t * t,                          // 離場：慢起快走
+  soft:  t => 1 - Math.pow(1 - t, 2.2)
+};
+
+const Motion = {
+  state(el){ return el._m || (el._m = { x:0, y:0, s:1, o:1 }); },
+  write(el){
+    const s = this.state(el);
+    const moved = s.x || s.y || s.s !== 1;
+    el.style.transform = moved ? 'translate3d(' + s.x + 'px,' + s.y + 'px,0) scale(' + s.s + ')' : '';
+    el.style.opacity = s.o >= 1 ? '' : String(Math.max(0, s.o));
+  },
+  stop(el){
+    if (el._raf){ cancelAnimationFrame(el._raf); el._raf = null; }
+    if (el._done){ const d = el._done; el._done = null; d(false); }
+  },
+  set(el, v){
+    this.stop(el);
+    Object.assign(this.state(el), v);
+    el.style.willChange = 'transform, opacity';
+    this.write(el);
+  },
+  settle(el){
+    const s = this.state(el);
+    s.x = Math.round(s.x); s.y = Math.round(s.y);
+    if (Math.abs(s.s - 1) < 0.001) s.s = 1;
+    el.style.willChange = '';
+    this.write(el);
+  },
+  /* 從現在的位置動到 to。回傳 Promise：跑完是 true，被新動畫打斷是 false。 */
+  to(el, to, opt){
+    opt = opt || {};
+    this.stop(el);
+    const st = this.state(el);
+    if (opt.from) Object.assign(st, opt.from);
+    const from = Object.assign({}, st);
+    const dur = reduceMotion ? 0 : (opt.dur == null ? 400 : opt.dur);
+    const ease = opt.ease || EASE.out;
+    return new Promise(res => {
+      el._done = res;
+      if (!dur){
+        Object.assign(st, to); this.settle(el);
+        el._done = null; res(true); return;
+      }
+      el.style.willChange = 'transform, opacity';
+      this.write(el);
+      const t0 = performance.now() + (opt.delay || 0);
+      const frame = now => {
+        const t = Math.max(0, Math.min(1, (now - t0) / dur)), k = ease(t);
+        for (const key in to) st[key] = from[key] + (to[key] - from[key]) * k;
+        this.write(el);
+        if (t < 1){ el._raf = requestAnimationFrame(frame); return; }
+        el._raf = null; el._done = null;
+        this.settle(el); res(true);
+      };
+      el._raf = requestAnimationFrame(frame);
+    });
+  }
+};
+
+/* 圖片載好才淡出來，載好之前看到的是這張照片自己的色調。 */
+function revealOnLoad(img, dur){
+  if (reduceMotion) return;
+  const show = () => Motion.to(img, { o:1 }, { from:{ o:0 }, dur: dur || 600, ease: EASE.soft });
+  if (img.complete && img.naturalWidth) return;        // 快取裡已經有了，直接顯示
+  Motion.set(img, { o:0 }); img.style.willChange = '';
+  img.addEventListener('load', show, { once:true });
+  img.addEventListener('error', () => Motion.set(img, { o:1 }), { once:true });
+}
+
 /* ---------- single ---------- */
-/* 換張的流程：先在背景把下一張載入並解碼，好了才換上去，
-   中間舊照片一直留在畫面上，所以不會再閃出灰色色塊。
-   換的那一下用很短的淡出淡入，讓轉換是柔的而不是跳的。 */
-let paintSeq = 0;
-const SWAP_MS = 160;
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 換張的流程：
+   1. 舊照片往反方向滑出一點點並淡掉（拖曳放開的話，從手指放開的位置接著走）
+   2. 同時在背景載入、解碼下一張
+   3. 兩件事都好了才換上新照片，從另一側滑進來停好
+   載入太慢（超過 0.25 秒）就先放色調底，照片到了再淡出來。 */
+let paintSeq = 0, introDone = false;
+const capEl = document.querySelector('#single .caption');
 
 function loadImg(p, sizesAttr){
   return new Promise(resolve => {
@@ -516,6 +621,7 @@ function loadImg(p, sizesAttr){
     const img = new Image();
     img.alt = p.title || '';
     img.decoding = 'async';
+    img.draggable = false;
     applySrc(img, p, sizesAttr);
     const done = () => resolve(img);
     if (img.decode) img.decode().then(done, done);
@@ -523,7 +629,41 @@ function loadImg(p, sizesAttr){
   });
 }
 
-function paintSingle(){
+/* 共用的「滑出 → 換 → 滑進」。單張和全螢幕都用它。 */
+function slideSwap(o){
+  const { shot, stage, dir, dragged, load, apply, alive, after } = o;
+  const w = stage.clientWidth || 360;
+  const cx = Math.abs(Motion.state(shot).x);           // 拖曳放開時已經移了多少
+  const outX = dir ? -dir * (dragged ? Math.max(cx + 70, w * 0.42) : 26) : 0;
+  const out = Motion.to(shot, { x: outX, o: 0 }, { dur: dragged ? 190 : 170, ease: dragged ? EASE.soft : EASE.in });
+  const enter = () => Motion.to(shot, { x: 0, o: 1 }, { from:{ x: dir * 30, o: 0 }, dur: 460 });
+
+  out.then(finished => {
+    if (!alive() || !finished) return;
+    let placed = false;
+    const timer = setTimeout(() => {          // 網路慢：先放色調底，不讓畫面空著
+      if (!alive() || placed) return;
+      placed = true; apply(null); enter(); if (after) after();
+      load.then(img => {
+        if (!alive() || !img) return;
+        Motion.set(img, { o:0 }); shot.appendChild(img);
+        Motion.to(img, { o:1 }, { dur: 500, ease: EASE.soft });
+      });
+    }, 250);
+    load.then(img => {
+      if (!alive() || placed) return;
+      placed = true; clearTimeout(timer);
+      apply(img); enter(); if (after) after();
+    });
+  });
+}
+
+function fadeCaption(){
+  Motion.to(capEl, { o:1, y:0 }, { from:{ o:0, y:4 }, dur: 520, delay: 60 });
+}
+
+function paintSingle(dir, opt){
+  dir = dir || 0; opt = opt || {};
   const p = shown[cur];
   const seq = ++paintSeq;
   const first = !shotEl.firstChild;
@@ -531,12 +671,10 @@ function paintSingle(){
   // 縮圖與張數立刻更新，按下去馬上有反應
   document.getElementById('cIdx').textContent = (cur + 1) + ' / ' + shown.length;
   [...stripEl.children].forEach((x, i) => x.setAttribute('aria-current', String(i === cur)));
-  const act = stripEl.children[cur];
-  if (act) act.scrollIntoView({ block:'nearest', inline:'center', behavior:'smooth' });
+  centerThumb();
   syncHash();
 
-  const swap = img => {
-    if (seq !== paintSeq) return;          // 使用者已經又按了下一張，這張作廢
+  const apply = img => {
     const t = tone(p);
     shotEl.style.setProperty('--c1', t[0]);
     shotEl.style.setProperty('--c2', t[1]);
@@ -546,23 +684,46 @@ function paintSingle(){
     document.getElementById('cTitle').textContent = p.title || '';
     document.getElementById('cTag').textContent   = SHOW_CATEGORIES ? catLabels(p) : '';
     document.getElementById('cGear').textContent  = p.gear || '';
-    shotEl.classList.remove('fading');
   };
+  const load = loadImg(p, SIZES.single);
 
   if (first){
-    // 第一次載入：先放色塊佔位，圖好了再換
-    swap(null);
-    loadImg(p, SIZES.single).then(img => { if (seq === paintSeq && img) shotEl.appendChild(img); });
+    // 第一次載入（或剛切回單張）：先放色調底佔位，照片好了再淡出來
+    Motion.set(shotEl, { x:0, o:1 }); Motion.settle(shotEl);
+    apply(null);
+    fadeCaption();
+    load.then(img => {
+      if (seq !== paintSeq || !img) return;
+      if (!introDone && !reduceMotion){
+        // 整個網站只有這一次：第一張照片從微微放大慢慢落定
+        Motion.set(img, { o:0, s:1.035 });
+        shotEl.appendChild(img);
+        Motion.to(img, { o:1, s:1 }, { dur: 1100, ease: EASE.out });
+      } else {
+        Motion.set(img, { o: reduceMotion ? 1 : 0 });
+        shotEl.appendChild(img);
+        Motion.to(img, { o:1 }, { dur: 500, ease: EASE.soft });
+      }
+      introDone = true;
+    });
   } else {
-    loadImg(p, SIZES.single).then(img => {
-      if (seq !== paintSeq) return;
-      if (reduceMotion) return swap(img);
-      shotEl.classList.add('fading');
-      setTimeout(() => swap(img), SWAP_MS);
+    slideSwap({
+      shot: shotEl, stage: stageEl, dir, dragged: opt.dragged, load, apply,
+      alive: () => seq === paintSeq,
+      after: fadeCaption
     });
   }
 
   preloadAround();
+}
+
+/* 縮圖條把目前這張捲到中間。只捲縮圖條自己，不會牽動整頁。 */
+function centerThumb(){
+  const act = stripEl.children[cur];
+  if (!act || stripEl.scrollWidth <= stripEl.clientWidth) return;
+  const left = act.offsetLeft - (stripEl.clientWidth - act.offsetWidth) / 2;
+  try { stripEl.scrollTo({ left, behavior: reduceMotion ? 'auto' : 'smooth' }); }
+  catch (e) { stripEl.scrollLeft = left; }
 }
 
 /* 照片不多時全部預先載入；多了就只載前後各兩張。 */
@@ -589,9 +750,10 @@ window.addEventListener('hashchange', () => {
   if (!id) return;
   const i = shown.findIndex(p => p.id === id);
   if (i < 0 || i === cur) return;          // 不是照片 id（例如 #about）就不管
+  const d = i > cur ? 1 : -1;
   cur = i;
   if (view !== 'single') setView('single');
-  else paintSingle();
+  else paintSingle(d);
 });
 
 function buildStrip(){
@@ -608,39 +770,97 @@ function buildStrip(){
     b.setAttribute('aria-current', String(i === cur));
     if (p.file){
       const img = document.createElement('img');
-      img.alt = ''; img.loading = 'lazy';
+      img.alt = ''; img.loading = 'lazy'; img.draggable = false;
       applySrc(img, p, SIZES.thumb);
+      revealOnLoad(img, 400);
       b.appendChild(img);
     }
-    b.addEventListener('click', () => { cur = i; paintSingle(); });
+    b.addEventListener('click', () => {
+      if (i === cur) return;
+      const d = i > cur ? 1 : -1;
+      cur = i; paintSingle(d);
+    });
     stripEl.appendChild(b);
   });
+  centerThumb();
 }
 
-function step(d){
+function step(d, opt){
   if (!shown.length) return;
   cur = (cur + d + shown.length) % shown.length;
-  if (lb.hidden) paintSingle(); else paintLb();
+  if (lb.hidden) paintSingle(d, opt); else paintLb(d, opt);
 }
 document.getElementById('prev').addEventListener('click', () => step(-1));
 document.getElementById('next').addEventListener('click', () => step(1));
-shotEl.addEventListener('click', () => openLb());
+shotEl.addEventListener('click', () => { if (performance.now() - lastDragEnd > 350) openLb(); });
 
-/* swipe */
-function swipe(el){
-  let x0 = null, y0 = null;
-  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
-  el.addEventListener('pointerup', e => {
-    if (x0 === null) return;
-    const dx = e.clientX - x0, dy = e.clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+/* ---------- 手指拖曳換張 ----------
+   照片跟著手指走；放開時拖超過兩成寬、或甩得夠快，就換下一張，
+   否則彈回原位。上下滑還是捲頁（CSS touch-action: pan-y），
+   手指先移動 8px 才決定是左右拖還是上下捲。 */
+let lastDragEnd = -1e9;
+function pager(stage, getShot){
+  let id = null, x0 = 0, y0 = 0, mode = null, dx = 0, lastX = 0, lastT = 0, vx = 0, shot = null;
+  stage.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target.closest('.arrow, #lbPrev, #lbNext')) return;
+    if (stage === lbStage && (lbZooming || lbBusy)) return;
+    id = e.pointerId; x0 = lastX = e.clientX; y0 = e.clientY; lastT = e.timeStamp;
+    mode = null; dx = 0; vx = 0; shot = getShot();
   });
-  el.addEventListener('pointercancel', () => { x0 = null; });
+  stage.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (!mode){
+      if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
+      mode = Math.abs(ddx) > Math.abs(ddy) ? 'h' : 'v';
+      if (mode === 'h'){ try { stage.setPointerCapture(id); } catch (err) {} }
+    }
+    if (mode !== 'h') return;
+    const dt = e.timeStamp - lastT;
+    if (dt > 0) vx = 0.7 * ((e.clientX - lastX) / dt) + 0.3 * vx;
+    lastX = e.clientX; lastT = e.timeStamp;
+    dx = ddx;
+    const w = stage.clientWidth || 360;
+    Motion.set(shot, { x: Math.round(dx), o: 1 - Math.min(0.5, Math.abs(dx) / w * 0.7) });
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (mode !== 'h'){ mode = null; return; }
+    mode = null; lastDragEnd = performance.now();
+    const w = stage.clientWidth || 360;
+    const go = e.type !== 'pointercancel' && (Math.abs(dx) > w * 0.2 || (Math.abs(vx) > 0.45 && Math.abs(dx) > 24));
+    if (go) step(dx < 0 ? 1 : -1, { dragged: true });
+    else Motion.to(shot, { x:0, o:1 }, { dur: 420 });
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
 }
-swipe(stageEl);
+pager(stageEl, () => shotEl);
 
 /* ---------- index views ---------- */
+/* 往下捲時，照片一張張輕輕浮上來，每張只播一次。 */
+let tileIO = null;
+function watchTiles(){
+  if (tileIO) tileIO.disconnect();
+  const tiles = [...worksEl.children];
+  if (reduceMotion || !('IntersectionObserver' in window)) return;
+  tiles.forEach(t => t.classList.add('pre'));
+  tileIO = new IntersectionObserver(entries => {
+    let n = 0;
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const el = en.target;
+      tileIO.unobserve(el);
+      el.style.transitionDelay = Math.min(n++, 6) * 70 + 'ms';
+      el.classList.remove('pre');
+      el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once:true });
+    });
+  }, { rootMargin: '0px 0px -6% 0px' });
+  tiles.forEach(t => tileIO.observe(t));
+}
+
 function buildIndex(){
   worksEl.className = view;
   worksEl.innerHTML = '';
@@ -658,8 +878,9 @@ function buildIndex(){
     btn.setAttribute('aria-label', p.title + '，單張檢視');
     if (p.file){
       const img = document.createElement('img');
-      img.alt = p.title; img.loading = 'lazy'; img.decoding = 'async';
+      img.alt = p.title; img.loading = 'lazy'; img.decoding = 'async'; img.draggable = false;
       applySrc(img, p, view === 'list' ? SIZES.row : SIZES.grid);
+      revealOnLoad(img, 700);
       btn.appendChild(img);
     }
     btn.addEventListener('click', () => { cur = i; setView('single'); });
@@ -679,13 +900,17 @@ function buildIndex(){
     fig.append(btn, cap);
     worksEl.appendChild(fig);
   });
+  watchTiles();
 }
 
 /* ---------- view switch ---------- */
 function setView(v){
+  if (v === view && v !== 'single') return;
+  const fromSingle = view === 'single';
   view = v;
   document.querySelectorAll('#views button').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  if (v === 'single' && !fromSingle) shotEl.innerHTML = '';   // 切回單張：從色調底淡入，不播滑動
   render();
 }
 document.getElementById('views').addEventListener('click', e => {
@@ -695,43 +920,116 @@ document.getElementById('views').addEventListener('click', e => {
 
 /* ---------- fullscreen ---------- */
 const lb      = document.getElementById('lb');
+const lbBg    = document.getElementById('lbBg');
 const lbStage = document.getElementById('lbStage');
 const lbShot  = document.getElementById('lbShot');
+const lbUi    = [...lb.querySelectorAll('.lbtop, .meta, #lbPrev, #lbNext')];
+let lbOpenedAt = -1, lbSeq = 0, lbBusy = false, lbZooming = false;
 
-/* 先顯示再量尺寸。反過來的話燈箱還是 display:none，
-   量到的寬高是 0，fitBox 會直接放棄，圖片就塌掉。 */
-function openLb(){
-  lb.hidden = false;
-  paintLb();
-  document.getElementById('lbClose').focus();
+function setLbMeta(p){
+  document.getElementById('lbIdx').textContent = (cur + 1) + ' / ' + shown.length;
+  document.getElementById('lbTitle').textContent = p.title || '';
+  document.getElementById('lbGear').textContent  = p.gear || '';
 }
-function closeLb(){ lb.hidden = true; if (view === 'single') paintSingle(); }
-let lbSeq = 0;
-function paintLb(){
+function setTone(el, p){
+  const t = tone(p);
+  el.style.setProperty('--c1', t[0]);
+  el.style.setProperty('--c2', t[1]);
+}
+
+/* 打開：照片從頁面上原本的位置「長大」成全螢幕（先量起點和終點，再用 transform 補間）。
+   先顯示再量尺寸。反過來的話燈箱還是 display:none，量到的寬高是 0。 */
+function openLb(){
+  if (lbBusy) return;
+  const p = shown[cur];
+  const from = shotEl.getBoundingClientRect();
+  const srcImg = shotEl.querySelector('img');
+
+  lb.hidden = false;
+  Motion.set(lb, { o:1 }); Motion.settle(lb);
+  lbOpenedAt = cur;
+  setLbMeta(p); setTone(lbShot, p);
+  lbShot.innerHTML = '';
+  if (srcImg){ const c = srcImg.cloneNode(); c.style.cssText = ''; c._m = null; lbShot.appendChild(c); }
+  fitBox(lbShot, lbStage, ratioOf(p));
+  const to = lbShot.getBoundingClientRect();
+
+  shotEl.style.visibility = 'hidden';
+  lbShot.style.transformOrigin = '0 0';
+  if (to.width && from.width){
+    lbZooming = true;
+    Motion.to(lbShot, { x:0, y:0, s:1 }, {
+      from:{ x: from.left - to.left, y: from.top - to.top, s: from.width / to.width, o:1 }, dur: 560
+    }).then(() => { lbZooming = false; lbShot.style.transformOrigin = ''; });
+  }
+  Motion.to(lbBg, { o:1 }, { from:{ o:0 }, dur: 420, ease: EASE.soft });
+  lbUi.forEach(el => Motion.to(el, { o:1 }, { from:{ o:0 }, dur: 380, delay: 160, ease: EASE.soft }));
+
+  // 換成全螢幕用的大圖（同一張照片，解碼好才換，看不出來）
+  const seq = ++lbSeq;
+  loadImg(p, SIZES.full).then(img => { if (seq === lbSeq && img){ lbShot.innerHTML = ''; lbShot.appendChild(img); } });
+  document.getElementById('lbClose').focus({ preventScroll:true });
+}
+
+function closeLb(){
+  if (lb.hidden || lbBusy) return;
+  ++lbSeq;
+  const sameShot = cur === lbOpenedAt && shotEl.querySelector('img');
+  const done = () => {
+    lb.hidden = true; lbBusy = false;
+    Motion.set(lbShot, { x:0, y:0, s:1, o:1 }); Motion.settle(lbShot);
+    lbShot.style.transformOrigin = '';
+    Motion.set(lbBg, { o:1 }); Motion.settle(lbBg);
+    lbUi.forEach(el => { Motion.set(el, { o:1 }); Motion.settle(el); });
+    Motion.set(lb, { o:1 }); Motion.settle(lb);
+    shotEl.style.visibility = '';
+  };
+  lbBusy = true;
+  if (sameShot && !reduceMotion){
+    // 同一張：縮回頁面上原本的位置
+    const from = lbShot.getBoundingClientRect(), to = shotEl.getBoundingClientRect();
+    const st = Motion.state(lbShot);
+    lbShot.style.transformOrigin = '0 0';
+    const base = { left: from.left - st.x, top: from.top - st.y, width: from.width / st.s };
+    lbUi.forEach(el => Motion.to(el, { o:0 }, { dur: 160, ease: EASE.in }));
+    Motion.to(lbBg, { o:0 }, { dur: 380, delay: 40, ease: EASE.soft });
+    Motion.to(lbShot, { x: to.left - base.left, y: to.top - base.top, s: to.width / base.width }, { dur: 460 })
+      .then(done);
+  } else {
+    // 在全螢幕換過張：頁面先換好，全螢幕再淡掉
+    if (!sameShot){ shotEl.innerHTML = ''; shotEl.style.visibility = ''; if (view === 'single') paintSingle(); }
+    Motion.to(lb, { o:0 }, { dur: 260, ease: EASE.soft }).then(done);
+  }
+}
+
+function paintLb(dir, opt){
+  dir = dir || 0; opt = opt || {};
   const p = shown[cur], seq = ++lbSeq;
   document.getElementById('lbIdx').textContent = (cur + 1) + ' / ' + shown.length;
-  const put = img => {
-    if (seq !== lbSeq) return;
-    const t = tone(p);
-    lbShot.style.setProperty('--c1', t[0]);
-    lbShot.style.setProperty('--c2', t[1]);
+  syncHash();
+  const apply = img => {
+    Motion.set(lbShot, { s:1 }); lbShot.style.transformOrigin = '';
+    setTone(lbShot, p);
     lbShot.innerHTML = '';
     if (img) lbShot.appendChild(img);
     fitBox(lbShot, lbStage, ratioOf(p));
-    document.getElementById('lbTitle').textContent = p.title || '';
-    document.getElementById('lbGear').textContent  = p.gear || '';
+    setLbMeta(p);
   };
-  if (!lbShot.firstChild) put(null);       // 剛打開：先佔位
-  loadImg(p, SIZES.full).then(put);
+  slideSwap({
+    shot: lbShot, stage: lbStage, dir, dragged: opt.dragged,
+    load: loadImg(p, SIZES.full), apply,
+    alive: () => seq === lbSeq && !lb.hidden
+  });
 }
 document.getElementById('lbClose').addEventListener('click', closeLb);
 document.getElementById('lbPrev').addEventListener('click', () => step(-1));
 document.getElementById('lbNext').addEventListener('click', () => step(1));
-swipe(lbStage);
+pager(lbStage, () => lbShot);
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
   if (!lb.hidden){
+    if (lbZooming) return;
     if (e.key === 'Escape') closeLb();
     if (e.key === 'ArrowLeft')  step(-1);
     if (e.key === 'ArrowRight') step(1);
